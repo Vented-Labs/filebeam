@@ -38,11 +38,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {runner: blacksmith-4vcpu-ubuntu-2404-arm, target: aarch64-unknown-linux-gnu}
-          - {runner: blacksmith-4vcpu-ubuntu-2404, target: x86_64-unknown-linux-gnu}
-          - {runner: blacksmith-4vcpu-windows-2025, target: x86_64-pc-windows-msvc}
-          - {runner: blacksmith-6vcpu-macos-15, target: aarch64-apple-darwin}
-          - {runner: blacksmith-6vcpu-macos-15, target: x86_64-apple-darwin}
+          - {runner: ubuntu-24.04-arm, target: aarch64-unknown-linux-gnu}
+          - {runner: ubuntu-24.04, target: x86_64-unknown-linux-gnu}
+          - {runner: windows-2025, target: x86_64-pc-windows-msvc}
+          - {runner: macos-15, target: aarch64-apple-darwin}
+          - {runner: macos-15, target: x86_64-apple-darwin}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 45
     env:
@@ -54,10 +54,9 @@ jobs:
       FILEBEAM_DESKTOP_BUILD_ONLY: ${{ matrix.target == 'x86_64-apple-darwin' && '1' || '0' }}
       FILEBEAM_BINARY_SUFFIX: ${{ matrix.target == 'x86_64-pc-windows-msvc' && '.exe' || '' }}
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          dissociate: true
           ref: ${{ github.sha }}
       - uses: ./.github/actions/desktop-cache
         id: probe

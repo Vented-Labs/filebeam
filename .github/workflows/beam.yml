@@ -58,12 +58,12 @@ concurrency:
 jobs:
   validate-ref:
     if: github.event_name != 'pull_request' && github.event_name != 'schedule' && !inputs.refresh_catalog
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     outputs:
       commit: ${{ steps.verify.outputs.commit }}
       tag: ${{ steps.verify.outputs.tag }}
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: refs/heads/master
@@ -79,21 +79,15 @@ jobs:
   test:
     needs: validate-ref
     if: ${{ !cancelled() && !inputs.refresh_catalog && (github.event_name == 'pull_request' || github.event_name == 'schedule' || needs.validate-ref.result == 'success') }}
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
       BEAM_DOCKER_BUILD: 'false'
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # CLI containers need Git objects without the host's mirror mount.
-          dissociate: true
           ref: ${{ needs.validate-ref.outputs.commit || github.ref }}
-      - name: Set up cached CLI builder
-        uses: useblacksmith/setup-docker-builder@19215110ab936351210feebdfa5b440b4493e184 # v2
-        with:
-          cache-key: docker/cli/Dockerfile
       - name: Build CLI tooling image once
         run: docker buildx build --load --pull --tag filebeam-beam-tooling:rust-1.98.0 --file docker/cli/Dockerfile .
       - name: Locate CLI Cargo cache
@@ -133,19 +127,19 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: blacksmith-6vcpu-macos-15
+          - runner: macos-15
             target: aarch64-apple-darwin
             test: true
-          - runner: blacksmith-6vcpu-macos-15
+          - runner: macos-15
             target: x86_64-apple-darwin
             test: false
-          - runner: blacksmith-4vcpu-windows-2025
+          - runner: windows-2025
             target: x86_64-pc-windows-msvc
             test: true
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install Rust
@@ -190,7 +184,7 @@ jobs:
   package-linux:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !inputs.refresh_catalog
     needs: [test, validate-ref]
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     environment: release
     timeout-minutes: 40
     env:
@@ -198,10 +192,9 @@ jobs:
       RELEASE_COMMIT: ${{ needs.validate-ref.outputs.commit }}
       BEAM_DOCKER_BUILD: 'false'
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          dissociate: true
           ref: ${{ env.RELEASE_COMMIT }}
           fetch-depth: 0
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
@@ -216,10 +209,6 @@ jobs:
         run: |
           public_key=$(php scripts/release/cli-public-key.php derive)
           printf 'BEAM_RELEASE_PUBLIC_KEY=%s\n' "$public_key" >> "$GITHUB_ENV"
-      - name: Set up cached CLI builder
-        uses: useblacksmith/setup-docker-builder@19215110ab936351210feebdfa5b440b4493e184 # v2
-        with:
-          cache-key: docker/cli/Dockerfile
       - name: Build CLI tooling image once
         run: docker buildx build --load --pull --tag filebeam-beam-tooling:rust-1.98.0 --file docker/cli/Dockerfile .
       - name: Package Linux artifacts in Docker
@@ -243,17 +232,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: blacksmith-6vcpu-macos-15
+          - runner: macos-15
             os: macos
             architecture: aarch64
             target: aarch64-apple-darwin
             smoke: true
-          - runner: blacksmith-6vcpu-macos-15
+          - runner: macos-15
             os: macos
             architecture: x86_64
             target: x86_64-apple-darwin
             smoke: false
-          - runner: blacksmith-4vcpu-windows-2025
+          - runner: windows-2025
             os: windows
             architecture: x86_64
             target: x86_64-pc-windows-msvc
@@ -265,7 +254,7 @@ jobs:
       RELEASE_TAG: ${{ needs.validate-ref.outputs.tag }}
       RELEASE_COMMIT: ${{ needs.validate-ref.outputs.commit }}
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ env.RELEASE_COMMIT }}
@@ -312,11 +301,11 @@ jobs:
   package:
     if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !inputs.refresh_catalog
     needs: [package-linux, package-native, validate-ref]
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     env:
       RELEASE_TAG: ${{ needs.validate-ref.outputs.tag }}
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ needs.validate-ref.outputs.commit }}
@@ -353,13 +342,13 @@ jobs:
     needs: [package, validate-ref]
     permissions:
       contents: write
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     environment: release
     env:
       RELEASE_TAG: ${{ needs.validate-ref.outputs.tag }}
       RELEASE_COMMIT: ${{ needs.validate-ref.outputs.commit }}
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ env.RELEASE_COMMIT }}
@@ -394,10 +383,10 @@ jobs:
   refresh-catalog:
     if: ${{ !cancelled() && ((github.event_name == 'schedule' && needs.test.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.refresh_catalog && github.ref == 'refs/heads/master')) }}
     needs: test
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     environment: release
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962

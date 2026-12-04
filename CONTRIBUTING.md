@@ -70,7 +70,7 @@ cargo run --manifest-path crates/cli/Cargo.toml -- --home /tmp/device-a devices 
 
 ## Continuous Integration
 
-Actions use Blacksmith Ubuntu 24.04 runners for application tests and Linux packages, `blacksmith-6vcpu-macos-15` for Intel and Apple Silicon CLI packages, and `blacksmith-4vcpu-windows-2025` for the Windows x86_64 CLI package. The Beam CLI test job uses `blacksmith-8vcpu-ubuntu-2404`. CI containers have no Docker CPU or memory caps, and Cargo uses the available CPUs. Local CLI scripts retain their default limits.
+Actions use standard GitHub-hosted runners: `ubuntu-24.04` (and `ubuntu-24.04-arm` for arm64 images and packages) for application tests and Linux packages, `macos-15` for Intel and Apple Silicon CLI packages, and `windows-2025` for the Windows x86_64 CLI package. CI containers have no Docker CPU or memory caps, and Cargo uses the available CPUs. Local CLI scripts retain their default limits.
 
 Tests run when a PR is opened, updated, or reopened, and on pushes to `master`. A release reuses the passing `master` Tests run for its commit and runs the same suite itself only when no such run exists, so tag a commit once its `master` run is green. Tag pushes do not start a second standalone Tests run. New PR updates cancel superseded Tests, Docker, and Beam CLI runs.
 
@@ -81,25 +81,21 @@ shared client, transfer/encryption engine, and `mobile/` without excluding the
 web or CLI jobs. The separate `Android acceptance` workflow is manual-only so
 its optional 4 GiB fixture work is never imposed on ordinary PRs.
 
-### Blacksmith caching
+### Caching
 
 Desktop Cargo caches separate targets and build environments, reuse compatible
 dependencies across lockfile changes, and retain partial builds under separate keys.
 The `Desktop dependency cache` workflow seeds trusted `master` caches when build
 inputs change, or when manually dispatched on `master`. An exact seed hit skips
 downloads, toolchain setup, and compilation. Rust/WASM and Beam reuse their existing
-master and scheduled runs. Keep Blacksmith **Branch Protected Caches** enabled:
-PR caches must remain PR-scoped and must never populate trusted release caches.
-Compare runner-rate-weighted build time, including cache seeding, when tuning CI.
+master and scheduled runs. GitHub scopes caches by branch, so PR caches never
+populate trusted release caches.
 
 - The PHP and Playwright setup actions cache the system packages they download with apt, keyed by the installed versions, because Ubuntu mirrors intermittently drop to about 100 kB/s.
-- Checkouts use `useblacksmith/checkout`, retaining the requested source ref and fetch settings. Container-mounted source checkouts use `dissociate: true` so Git objects remain accessible inside Docker.
-- Production, Sail, and CLI tooling builds use `useblacksmith/setup-docker-builder` with a separate cache key per Dockerfile. Production variants share their common layers, and CI/release builds share the same workload key. Blacksmith handles architecture separation and builder cleanup; avoid replacing or pruning the managed builder before its post-job cache save.
-- Existing `docker buildx` commands use the managed builder directly. Sail explicitly selects it via `docker compose build --builder`. Release images push directly from BuildKit; locally tested images are loaded into Docker.
+- Docker images build on the runner's default builder without a persistent layer cache. Production image jobs create a `docker-container` BuildKit builder because pushed images carry SBOM and provenance attestations.
 - CLI tooling is built once per job. `BEAM_CARGO_CACHE_DIR` shares Cargo downloads between disposable containers, and the CLI test job caches downloads and compilation output between runs.
-- Docker container-image caching is automatic on Blacksmith as it rolls out to organizations; it needs no extra action or Docker data-directory mounts. This is separate from the persistent build-layer cache.
 
-Run `actionlint` from the repository root when editing workflows. `.github/actionlint.yaml` declares the Blacksmith runner labels. Shared PHP, Node, Rust, and MinIO setup lives in `.github/actions/`. Third-party actions are pinned to full commit SHAs; add new revisions to the repository's Actions allowlist before running CI.
+Run `actionlint` from the repository root when editing workflows. Shared PHP, Node, Rust, and MinIO setup lives in `.github/actions/`. Third-party actions are pinned to full commit SHAs; add new revisions to the repository's Actions allowlist before running CI.
 
 ## Contribution Rules
 

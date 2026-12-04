@@ -14,18 +14,15 @@ jobs:
   native-backend:
     # Mobile CI is paused pending device QA.
     if: false
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
       IOS_ACCEPTANCE_EVIDENCE_DIR: test-results/ios/acceptance
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, ref: '${{ inputs.ref || github.ref }}' }
       - uses: ./.github/actions/setup-php
       - uses: ./.github/actions/setup-rust
-      - uses: useblacksmith/setup-docker-builder@19215110ab936351210feebdfa5b440b4493e184 # v2
-        with:
-          cache-key: backend/docker/frankenphp/Dockerfile
       - name: Build the disposable PHP peer image
         run: docker buildx build --load --tag filebeam-sail-php85/app:latest backend/docker/frankenphp
       - name: Run disposable native HTTP acceptance
@@ -41,7 +38,7 @@ jobs:
         with: { name: ios-native-acceptance, path: test-results/ios/acceptance/, if-no-files-found: ignore, retention-days: 14 }
   apple-ui:
     needs: native-backend
-    runs-on: blacksmith-6vcpu-macos-15
+    runs-on: macos-15
     environment: ios-acceptance
     timeout-minutes: 45
     env:
@@ -49,7 +46,7 @@ jobs:
       IOS_ACCEPTANCE_HTTPS_LINK_FIXTURE: ${{ secrets.IOS_ACCEPTANCE_HTTPS_LINK_FIXTURE }}
       IOS_TEST_ONLY: FilebeamUITests/PeerAcceptanceTests
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, ref: '${{ inputs.ref || github.ref }}' }
       - name: Run HTTPS XCUITest acceptance suite
         run: |

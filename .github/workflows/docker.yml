@@ -23,30 +23,25 @@ jobs:
           - variant: light
             platform: linux/amd64
             arch: amd64
-            runner: blacksmith-4vcpu-ubuntu-2404
+            runner: ubuntu-24.04
           - variant: light
             platform: linux/arm64
             arch: arm64
-            runner: blacksmith-4vcpu-ubuntu-2404-arm
+            runner: ubuntu-24.04-arm
           - variant: omnibus
             platform: linux/amd64
             arch: amd64
-            runner: blacksmith-4vcpu-ubuntu-2404
+            runner: ubuntu-24.04
           - variant: omnibus
             platform: linux/arm64
             arch: arm64
-            runner: blacksmith-4vcpu-ubuntu-2404-arm
+            runner: ubuntu-24.04-arm
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          dissociate: true
-      - name: Set up cached production builder
-        uses: useblacksmith/setup-docker-builder@19215110ab936351210feebdfa5b440b4493e184 # v2
-        with:
-          # Same workload key in CI and Release; architectures have separate disks.
-          cache-key: docker/production/Dockerfile
-          platforms: ${{ matrix.platform }}
+      - name: Set up BuildKit builder
+        run: docker buildx create --use --driver docker-container --platform ${{ matrix.platform }}
       - name: Validate build context
         run: scripts/docker/check-context.sh
       - name: Build image
