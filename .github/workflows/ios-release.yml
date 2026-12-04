@@ -12,11 +12,11 @@ jobs:
   validate:
     # Mobile distribution is paused pending device QA.
     if: false
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     outputs:
       commit: ${{ steps.tag.outputs.commit }}
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: refs/heads/master
@@ -36,11 +36,11 @@ jobs:
   distribute:
     needs: [validate, test]
     if: needs.test.result == 'success'
-    runs-on: blacksmith-6vcpu-macos-15
+    runs-on: macos-15
     environment: ios-release
     timeout-minutes: 45
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, ref: '${{ needs.validate.outputs.commit }}' }
       - name: Import protected signing material
         env:

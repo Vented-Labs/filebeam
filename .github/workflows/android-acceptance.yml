@@ -29,19 +29,16 @@ jobs:
     # Mobile CI is paused pending device QA.
     if: false
     name: Android acceptance (${{ inputs.system_image }})
-    runs-on: blacksmith-8vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
       FILEBEAM_ANDROID_BUILD_IMAGE: 'false'
       FILEBEAM_ANDROID_CACHE: ${{ github.workspace }}/.android-cache
       FILEBEAM_ANDROID_EMULATOR_IMAGE: filebeam-android-emulator:acceptance
     steps:
-      - uses: useblacksmith/checkout@25227e61ff9dafe400e22fa487b673eac4e4409a # v1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: useblacksmith/setup-docker-builder@19215110ab936351210feebdfa5b440b4493e184 # v2
-        with:
-          cache-key: docker/android/Dockerfile
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
