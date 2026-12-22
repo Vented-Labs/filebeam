@@ -131,12 +131,12 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ env.RELEASE_COMMIT }}
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
           php-version: '8.5'
           extensions: curl, zip, sodium, mbstring, dom, pdo_sqlite
           coverage: none
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24'
           cache: npm
@@ -185,7 +185,7 @@ jobs:
           name: release-${{ env.RELEASE_TAG }}
           path: dist/release
       - run: php scripts/release/verify-release.php dist/release/release.json "$RELEASE_TAG" "$RELEASE_COMMIT"
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
           php-version: '8.5'
           extensions: sodium, zip
@@ -216,7 +216,7 @@ jobs:
         with:
           persist-credentials: false
           ref: refs/heads/master
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
           php-version: '8.5'
           extensions: sodium
@@ -240,7 +240,7 @@ jobs:
         with:
           persist-credentials: false
           ref: refs/heads/master
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
           php-version: '8.5'
           extensions: sodium
@@ -262,7 +262,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: {persist-credentials: false, ref: refs/heads/master}
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with: {php-version: '8.5', extensions: sodium, coverage: none}
       - run: scripts/release/desktop-publish.sh --refresh-index
         env:
@@ -493,7 +493,7 @@ jobs:
         with:
           name: desktop-release-${{ env.RELEASE_TAG }}
           path: dist/desktop
-      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
         with:
           php-version: '8.5'
           coverage: none
